@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import {
   Archive,
   ArchiveRestore,
+  Download,
   ArrowRight,
   CalendarDays,
   Check,
@@ -121,7 +122,54 @@ function parseCapture(
   return { title: title.replace(/\s+/g, ' ').trim(), project, date, tags }
 }
 
+function useUpdater() {
+  const [message, setMessage] = useState('Check GitHub for a newer version.')
+  const [busy, setBusy] = useState(false)
+  const [available, setAvailable] = useState('')
+  async function update() {
+    if (busy) return
+    setBusy(true)
+    setMessage(available ? 'Downloading and verifying the ZIP…' : 'Checking GitHub…')
+    try {
+      if (available) {
+        if (!(await window.api.downloadUpdate())) throw Error()
+        setAvailable('')
+        setMessage(
+          'Verified v' +
+            available +
+            ' in Downloads. Quit SimpleToDo, extract the ZIP and replace the app in its original location.',
+        )
+      } else {
+        const result = await window.api.checkUpdate()
+        if (typeof result === 'object') {
+          setAvailable(result.version)
+          setMessage('Version ' + result.version + ' is available for this computer.')
+        } else {
+          setMessage(
+            {
+              current: 'You’re up to date.',
+              unpublished: 'No stable releases have been published yet.',
+              unavailable: 'No update package is available for this computer.',
+              failed: 'Couldn’t check GitHub. Try again later.',
+            }[result],
+          )
+        }
+      }
+    } catch {
+      setMessage(
+        available
+          ? 'Download or verification failed. Try again.'
+          : 'Couldn’t check GitHub. Try again later.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, message, available, update }
+}
+
 function App() {
+  const updater = useUpdater()
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
   const [loaded, setLoaded] = useState(false)
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -1314,6 +1362,22 @@ function App() {
                     }}
                   >
                     Copy config
+                  </button>
+                </div>
+                <div className="setting-row">
+                  <div className="setting-icon">
+                    <Download size={19} />
+                  </div>
+                  <div className="setting-text">
+                    <b>SimpleToDo v{settings?.version}</b>
+                    <small role="status">{updater.message}</small>
+                  </div>
+                  <button
+                    className={updater.available ? 'primary-button' : 'secondary-button'}
+                    disabled={updater.busy}
+                    onClick={updater.update}
+                  >
+                    {updater.available ? 'Download ZIP' : 'Check for updates'}
                   </button>
                 </div>
                 <div className="settings-footer">Your tasks are stored locally in plain files.</div>

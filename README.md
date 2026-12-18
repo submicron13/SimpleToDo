@@ -75,3 +75,13 @@ npm start
 - `npm run make` also creates release archives in `out/make/`.
 
 The desktop workflow runs on native macOS, Windows and Linux runners. Packages are local development builds without distribution signing or notarization.
+
+## Updates
+
+[Download the latest stable release](https://github.com/submicron13/SimpleToDo/releases/latest). Starting with v0.2.0, open **Settings → Check for updates**. The app contacts GitHub only when requested. It sends no task content or local folder paths. Choose **Download ZIP** to save the matching package in a separate folder under Downloads. The app checks its size and GitHub SHA-256 digest before revealing the ZIP. This check detects corrupted downloads. It relies on the security of the GitHub release account.
+
+Quit SimpleToDo, disconnect its MCP server, extract the ZIP and replace the application in its original location. Keep your task folder separate. Reconnect the server after reopening the app.
+
+### Publishing a release
+
+Update RELEASE.md and run `npm version patch --no-git-tag-version` (or select another stable version). Commit both package files and release notes, then push the commit and matching `vX.Y.Z` tag. The desktop workflow tests all three native builds, validates the ZIP files, and publishes the release only when all checks pass. A regular branch push runs checks without publishing.

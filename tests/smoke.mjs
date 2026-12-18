@@ -113,6 +113,21 @@ try {
   await visible('Send quote')
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Settings' }).click()
+  // Exercise the packaged bridge without depending on GitHub availability in CI.
+  await app.evaluate(({ app }) => {
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          tag_name: 'v' + app.getVersion(),
+          draft: false,
+          prerelease: false,
+          assets: [],
+        }),
+      )
+  })
+  await page.getByRole('button', { name: 'Check for updates' }).click()
+  await visible('You’re up to date.')
+  if (process.env.PREVIEW) await page.screenshot({ path: 'out/updates.png', scale: 'css' })
   await page.getByRole('switch').click()
   await page.waitForFunction(async () => !(await window.api.settings()).vim)
   await page.keyboard.press('Escape')

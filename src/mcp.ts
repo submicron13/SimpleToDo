@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod/v4'
@@ -427,10 +428,7 @@ function registerTools(server: McpServer, store: StoreLike) {
 /** Build a server without choosing a transport. Useful for embedding and tests. */
 export function createMcpServer(folder: string) {
   const store = new Store(folder)
-  const server = new McpServer(
-    { name: 'simpletodo', version: '0.1.0' },
-    { instructions: TODAY_INSTRUCTIONS },
-  )
+  const server = new McpServer({ name: 'simpletodo', version }, { instructions: TODAY_INSTRUCTIONS })
   registerTools(server, store)
   return server
 }

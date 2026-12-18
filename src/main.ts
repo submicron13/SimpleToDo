@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
+import { checkLatest, downloadVerified, type Package } from './updates'
 import squirrel from 'electron-squirrel-startup'
 import { watch, type FSWatcher } from 'chokidar'
 import { join } from 'node:path'
@@ -31,7 +32,7 @@ function settings(): Settings {
     null,
     2,
   )
-  return { folder, vim, firstRun, mcp }
+  return { folder, vim, firstRun, mcp, version: app.getVersion() }
 }
 
 function changed() {
@@ -128,6 +129,39 @@ async function init() {
     await useFolder(result.filePaths[0])
     await configure('accept')
   }
+  let candidate: Package | null = null
+  let busy = false
+  ipcMain.handle('check-update', async () => {
+    if (busy) return 'failed'
+    busy = true
+    candidate = null
+    try {
+      const result = await checkLatest(app.getVersion())
+      if (result === 'unpublished') return result
+      candidate = result
+      return result ? { version: result.version } : 'current'
+    } catch (error) {
+      return error instanceof Error && error.message === 'No package for this platform'
+        ? 'unavailable'
+        : 'failed'
+    } finally {
+      busy = false
+    }
+  })
+  ipcMain.handle('download-update', async () => {
+    if (!candidate || busy) return false
+    busy = true
+    try {
+      const file = await downloadVerified(candidate, app.getPath('downloads'))
+      shell.showItemInFolder(file)
+      candidate = null
+      return true
+    } catch {
+      return false
+    } finally {
+      busy = false
+    }
+  })
   ipcMain.handle('read', () => store.read())
   ipcMain.handle('run', (_event, command: Command, revision: string) => store.run(command, revision))
   ipcMain.handle('settings', settings)

@@ -22,8 +22,11 @@ export type Command =
   | { type: 'project' | 'archive' | 'unarchive'; name: string }
   | { type: 'rename'; name: string; to: string }
   | { type: 'undo' | 'redo' }
-export type Settings = { folder: string; vim: boolean; mcp: string; firstRun: boolean }
+export type Settings = { version: string; folder: string; vim: boolean; mcp: string; firstRun: boolean }
+export type UpdateResult = 'current' | 'unpublished' | 'unavailable' | 'failed' | { version: string }
 export interface Bridge {
+  checkUpdate(): Promise<UpdateResult>
+  downloadUpdate(): Promise<boolean>
   read(): Promise<Snapshot>
   run(command: Command, revision: string): Promise<Snapshot>
   settings(): Promise<Settings>
