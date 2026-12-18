@@ -68,11 +68,12 @@ async function configure(action: 'vim' | 'folder' | 'accept') {
     if (choice.canceled) return settings()
     await useFolder(choice.filePaths[0])
     firstRun = false
-  } else if (action === 'vim') vim = !vim
-  else if (action === 'accept') firstRun = false
-  else throw Error('Unknown setting')
-  await writeFile(preferences + '.tmp', JSON.stringify({ folder, vim, firstRun }))
+  } else if (action === 'accept') firstRun = false
+  else if (action !== 'vim') throw Error('Unknown setting')
+  const nextVim = action === 'vim' ? !vim : vim
+  await writeFile(preferences + '.tmp', JSON.stringify({ folder, vim: nextVim, firstRun }))
   await rename(preferences + '.tmp', preferences)
+  vim = nextVim
   changed()
   return settings()
 }

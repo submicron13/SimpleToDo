@@ -129,9 +129,9 @@ try {
   await visible('You’re up to date.')
   if (process.env.PREVIEW) await page.screenshot({ path: 'out/updates.png', scale: 'css' })
   await page.getByRole('switch').click()
-  await page.waitForFunction(async () => !(await window.api.settings()).vim)
   await page.keyboard.press('Escape')
   await page.keyboard.press('x')
+  await page.waitForFunction(async () => !(await window.api.settings()).vim)
   assert.equal(
     (
       await page.evaluate(async () =>

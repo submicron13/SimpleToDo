@@ -170,6 +170,7 @@ function useUpdater() {
 
 function App() {
   const updater = useUpdater()
+  const [savingVim, setSavingVim] = useState(false)
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
   const [loaded, setLoaded] = useState(false)
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -264,6 +265,13 @@ function App() {
     return next
   }
   async function configure(action: 'folder' | 'accept' | 'vim') {
+    // Apply the keyboard mode in the click event, before disk I/O or the next keypress.
+    if (action === 'vim' && settings) {
+      setSavingVim(true)
+      setVimPending('')
+      setSidebarFocus(false)
+      setSettings({ ...settings, vim: !settings.vim })
+    }
     try {
       const updated = await window.api.configure(action)
       setSettings(updated)
@@ -275,7 +283,10 @@ function App() {
       }
       if (action === 'folder' || action === 'accept') await refresh()
     } catch (error) {
+      if (action === 'vim') setSettings(settings)
       inform(error instanceof Error ? error.message : String(error))
+    } finally {
+      if (action === 'vim') setSavingVim(false)
     }
   }
   useEffect(() => {
@@ -1323,6 +1334,7 @@ function App() {
                   <button
                     className={`switch ${settings?.vim !== false ? 'on' : ''}`}
                     role="switch"
+                    disabled={!settings || savingVim}
                     aria-checked={settings?.vim !== false}
                     aria-label="Vim keybindings"
                     onClick={() => configure('vim')}
