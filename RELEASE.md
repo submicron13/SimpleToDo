@@ -1,6 +1,10 @@
-## SimpleToDo 0.2.0
+## SimpleToDo 0.2.1
 
-This first public release adds manual updates. Open **Settings → Check for updates** to find the latest stable release. SimpleToDo downloads the ZIP for your computer and verifies it against the SHA-256 digest published by GitHub. You decide when to install.
+Fixed [#1](https://github.com/submicron13/SimpleToDo/issues/1). You can now create and rename projects with angle brackets, including names like `Product->Research`. SimpleToDo preserves the name in the app and MCP and escapes the brackets in the Markdown filename. Existing projects need no changes.
+
+The project form now displays validation errors directly below the name field.
+
+If you're on v0.2.0, open **Settings → Check for updates** to download and verify the ZIP for your computer.
 
 | Computer | ZIP name contains |
 | --- | --- |

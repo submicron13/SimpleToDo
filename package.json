@@ -1,6 +1,6 @@
 {
   "name": "simpletodo",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local Markdown tasks for today and your projects",
   "main": "dist/main.cjs",
   "scripts": {
