@@ -32,12 +32,14 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './ui.css'
+import { isOpenProjectTask } from './projectTasks'
 import type { Command, Draft, Settings, Snapshot, Task } from './types'
 
 type View =
   | { type: 'today' }
   | { type: 'inbox' }
   | { type: 'projects' }
+  | { type: 'overview' }
   | { type: 'archive' }
   | { type: 'trash' }
   | { type: 'search' }
@@ -325,21 +327,19 @@ function App() {
   )
   const todayTasks = activeTasks.filter((task) => task.date && task.date <= today && !task.completed)
   const viewTitle =
-    view.type === 'today'
-      ? 'Today'
-      : view.type === 'inbox'
-        ? 'Inbox'
-        : view.type === 'projects'
-          ? 'Projects'
-          : view.type === 'search'
-            ? 'Search'
-            : view.type === 'archive'
-              ? 'Archive'
-              : view.type === 'trash'
-                ? 'Trash'
-                : view.type === 'tag'
-                  ? `#${view.name}`
-                  : view.name
+    view.type === 'project'
+      ? view.name
+      : view.type === 'tag'
+        ? '#' + view.name
+        : {
+            today: 'Today',
+            inbox: 'Inbox',
+            overview: 'Projects',
+            projects: 'All projects',
+            search: 'Search',
+            archive: 'Archive',
+            trash: 'Trash',
+          }[view.type]
   const anchoredTask = captureAnchor && snapshot.tasks.find((task) => task.id === captureAnchor.id)
   const captureDefaults = {
     project: anchoredTask ? projectName(anchoredTask) : view.type === 'project' ? view.name : 'Inbox',
@@ -357,6 +357,8 @@ function App() {
         )
       case 'inbox':
         return activeTasks.filter((task) => isInbox(task.project))
+      case 'overview':
+        return activeTasks.filter(isOpenProjectTask)
       case 'project':
         return snapshot.tasks.filter((task) => projectName(task) === view.name)
       case 'tag':
@@ -601,14 +603,16 @@ function App() {
         event.preventDefault()
         setSidebarFocus(true)
         const selectedNav = sidebarRef.current?.querySelector<HTMLButtonElement>(
-          '.nav-item.active, .search-button.active',
+          '.nav-item.active, .search-button.active, .projects-heading.active',
         )
         ;(selectedNav || sidebarRef.current?.querySelector<HTMLButtonElement>('.nav-item'))?.focus()
         return
       }
       if (sidebarFocus) {
         const navButtons = Array.from(
-          sidebarRef.current?.querySelectorAll<HTMLButtonElement>('.nav-item, .search-button') || [],
+          sidebarRef.current?.querySelectorAll<HTMLButtonElement>(
+            '.nav-item, .search-button, .projects-heading',
+          ) || [],
         )
         const index = navButtons.indexOf(target as HTMLButtonElement)
         if (key === 'j' || key === 'k' || key === 'ArrowDown' || key === 'ArrowUp') {
@@ -646,7 +650,7 @@ function App() {
         }
         if (pending === 'g' && key === 'p') {
           event.preventDefault()
-          go({ type: 'projects' })
+          go({ type: 'overview' })
           return
         }
         if (pending === 'd' && key === 'd' && active && view.type !== 'trash') {
@@ -891,9 +895,20 @@ function App() {
           </div>
           <section className="nav-section">
             <div className="section-heading">
-              <button onClick={() => setProjectsOpen(!projectsOpen)}>
+              <button
+                className="icon-button"
+                aria-label={projectsOpen ? 'Collapse projects' : 'Expand projects'}
+                aria-expanded={projectsOpen}
+                onClick={() => setProjectsOpen(!projectsOpen)}
+              >
                 {projectsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                <span>Projects</span>
+              </button>
+              <button
+                className={`projects-heading ${view.type === 'overview' ? 'active' : ''}`}
+                aria-current={view.type === 'overview' ? 'page' : undefined}
+                onClick={() => go({ type: 'overview' })}
+              >
+                Projects
               </button>
               <button
                 className="icon-button project-overview"
@@ -1013,14 +1028,16 @@ function App() {
                     : view.type === 'inbox'
                       ? 'A place for new and unfiled tasks'
                       : view.type === 'projects'
-                        ? 'Make space for everything you’re working on'
-                        : view.type === 'archive'
-                          ? 'Archived projects'
-                          : view.type === 'trash'
-                            ? 'Recover recently deleted tasks'
-                            : view.type === 'search'
-                              ? 'Find tasks across all your projects'
-                              : `${incomplete.length} ${incomplete.length === 1 ? 'task' : 'tasks'} remaining`}
+                        ? 'Browse individual projects'
+                        : view.type === 'overview'
+                          ? `${incomplete.length} open ${incomplete.length === 1 ? 'task' : 'tasks'} across ${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`
+                          : view.type === 'archive'
+                            ? 'Archived projects'
+                            : view.type === 'trash'
+                              ? 'Recover recently deleted tasks'
+                              : view.type === 'search'
+                                ? 'Find tasks across all your projects'
+                                : `${incomplete.length} ${incomplete.length === 1 ? 'task' : 'tasks'} remaining`}
                 </p>
               </div>
               {view.type === 'project' && (
@@ -1060,7 +1077,7 @@ function App() {
                   )}
                 </div>
               )}
-              {view.type === 'projects' && (
+              {(view.type === 'projects' || view.type === 'overview') && (
                 <button className="primary-button" onClick={() => openProject()}>
                   <Plus size={16} /> New project
                 </button>
@@ -1142,7 +1159,18 @@ function App() {
             )}
             {view.type !== 'projects' && view.type !== 'archive' && (
               <div className="task-list" aria-label="Tasks">
-                {loaded && matchingTasks.length === 0 && !captureAnchor && (
+                {loaded && view.type === 'overview' && !matchingTasks.length && (
+                  <EmptyState
+                    icon={<Folder size={29} />}
+                    title="No open project tasks"
+                    description={
+                      projects.length
+                        ? 'Open a project to add a task.'
+                        : 'Create a project to start organizing your tasks.'
+                    }
+                  />
+                )}
+                {loaded && view.type !== 'overview' && matchingTasks.length === 0 && !captureAnchor && (
                   <EmptyState
                     icon={
                       view.type === 'today' ? (
@@ -1639,6 +1667,7 @@ function TaskRow({
         >
           <span className="task-title">{task.title}</span>
           {!expanded &&
+            currentView.type !== 'overview' &&
             (task.notes ||
               task.tags.length > 0 ||
               (task.date && currentView.type !== 'today') ||
@@ -1675,6 +1704,12 @@ function TaskRow({
               </span>
             )}
         </button>
+        {currentView.type === 'overview' && !expanded && (
+          <span className="task-project overview-project" title={task.project}>
+            <Folder size={13} />
+            <span>{task.project}</span>
+          </span>
+        )}
         {currentView.type === 'today' && task.date && task.date < today && !task.completed && (
           <span className="carry-date">{prettyDate(task.date)}</span>
         )}

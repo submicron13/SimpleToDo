@@ -14,6 +14,8 @@ Use **Cmd/Ctrl + N** to capture a task. In Today, new tasks are planned for toda
 
 Today shows unfinished earlier plans as carryover. One date means the day you plan to work on the task. Tags cut across projects. Use **Cmd/Ctrl + K** to search.
 
+Click **Projects** or press `gp` to see all open tasks in active projects, including unscheduled and future work. Each row shows the project name. Inbox stays separate. Use the chevron to collapse the project list or the folder icon to browse individual projects. Agents can request the same overview with `list_tasks` and `{"view":"projects"}`.
+
 ## Keyboard
 
 Press **?** for the shortcut reference. Turn Vim commands off in Settings for standard keyboard behavior. In Normal mode, press the keys in a sequence within 800 ms.

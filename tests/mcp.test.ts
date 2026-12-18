@@ -112,6 +112,9 @@ test('email batches, stale revisions and recovery share the desktop task store',
       inbox.tasks.map((t: Task) => t.title),
       ['Confirm owner'],
     )
+    const summary = async () =>
+      (await call('list_tasks', { view: 'projects' })).tasks.map((t: Task) => t.title)
+    assert.deepEqual(await summary(), ['Compare sensors'])
     const today = await call('list_tasks', { view: 'today' })
     const id = today.tasks[0].id
     assert.deepEqual(today.carriedOver, [id])
@@ -119,17 +122,27 @@ test('email batches, stale revisions and recovery share the desktop task store',
     assert.equal((await call('get_task', { id })).task.title, 'Compare sensors')
     await call('update_task', { id, patch: { notes: 'Review on Friday' } })
     await call('delete_task', { id })
+    assert.deepEqual(await summary(), [])
     assert.equal((await call('list_tasks', { view: 'trash' })).tasks[0].id, id)
     await call('restore_task', { id })
     assert.equal((await call('get_task', { id })).task.notes, 'Review on Friday')
     await call('rename_project', { name: 'Research', to: 'Lab' })
     await call('archive_project', { name: 'Lab' })
+    assert.deepEqual(await summary(), [])
     assert.deepEqual((await call('list_projects')).archived, ['Lab'])
     await call('undo')
     assert.equal((await call('get_task', { id })).task.project, 'Lab')
     await call('redo')
     await call('restore_project', { name: 'Lab' })
     assert.deepEqual((await call('list_tags')).tags, ['rnd'])
+    await call('create_tasks', {
+      tasks: [
+        { title: 'Unscheduled', project: 'Lab' },
+        { title: 'Future', project: 'Lab', date: '2099-01-01' },
+        { title: 'Done', project: 'Lab', completed: true },
+      ],
+    })
+    assert.deepEqual(await summary(), ['Compare sensors', 'Unscheduled', 'Future'])
   } finally {
     await client.close()
     await server.close()

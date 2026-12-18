@@ -1,10 +1,10 @@
-## SimpleToDo 0.2.1
+## SimpleToDo 0.3.0
 
-Fixed [#1](https://github.com/submicron13/SimpleToDo/issues/1). You can now create and rename projects with angle brackets, including names like `Product->Research`. SimpleToDo preserves the name in the app and MCP and escapes the brackets in the Markdown filename. Existing projects need no changes.
+Click **Projects** or press `gp` for a single list of open tasks across all active projects. Each task shows its project, and you can edit or complete it right there. The overview includes future and unscheduled work and leaves out Inbox, completed tasks, archived projects and Trash. [Issue #2](https://github.com/submicron13/SimpleToDo/issues/2)
 
-The project form now displays validation errors directly below the name field.
+The chevron still collapses the sidebar list, and the folder icon opens the project directory. Agents can use `list_tasks` with `{"view":"projects"}` for the same overview.
 
-If you're on v0.2.0, open **Settings → Check for updates** to download and verify the ZIP for your computer.
+On v0.2.x, open **Settings → Check for updates** to download and verify the ZIP for your computer.
 
 | Computer | ZIP name contains |
 | --- | --- |

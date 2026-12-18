@@ -229,7 +229,8 @@ kbd {
   padding: 0 3px 6px;
   color: #8993b6;
 }
-.section-heading > button:first-child {
+.section-heading > button:first-child:not(.icon-button),
+.projects-heading {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -240,7 +241,8 @@ kbd {
   letter-spacing: 0.65px;
   color: #9aa4c7;
 }
-.section-heading > button:first-child:hover {
+.section-heading > button:first-child:hover,
+.projects-heading:hover {
   color: var(--text);
 }
 .icon-button {
@@ -1272,5 +1274,24 @@ kbd {
 .project-error {
   color: var(--red);
   font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.projects-heading {
+  flex: 1;
+  min-height: 26px;
+  padding-left: 4px;
+}
+.projects-heading.active {
+  color: var(--blue);
+}
+.overview-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 40%;
+  font-size: 12px;
+}
+.overview-project span {
   overflow-wrap: anywhere;
 }

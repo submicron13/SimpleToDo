@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod/v4'
 import type { Command, Draft, Snapshot, Task } from './types.js'
+import { isOpenProjectTask } from './projectTasks'
 import { Store } from './store.js'
 
 /**
@@ -56,7 +57,7 @@ const updateSchema = z.object({
 })
 
 const taskFilterSchema = {
-  view: z.enum(['today', 'inbox', 'trash', 'all', 'project', 'tag']).optional(),
+  view: z.enum(['today', 'inbox', 'trash', 'all', 'project', 'projects', 'tag']).optional(),
   project: z.string().optional(),
   tag: z.string().optional(),
   date: z.string().optional(),
@@ -240,7 +241,7 @@ function registerTools(server: McpServer, store: StoreLike) {
     'list_tasks',
     {
       description:
-        'List active tasks by Today (including unfinished local-date carryover), Inbox, project, tag, date, completion, all, or trash.',
+        'List active tasks by Today (including unfinished local-date carryover), Inbox, project, tag, date, completion, all, or trash. Use projects for all open tasks in named projects regardless of date, excluding Inbox.',
       inputSchema: taskFilterSchema,
     },
     safe(async ({ view: requestedView, project, tag, date: plannedDate, completed }) => {
@@ -254,6 +255,7 @@ function registerTools(server: McpServer, store: StoreLike) {
         if (completed !== undefined && task.completed !== completed) return false
         if (completed === undefined && view !== 'trash' && task.completed) return false
         if (view === 'today' && (!task.date || task.date > today)) return false
+        if (view === 'projects' && !isOpenProjectTask(task)) return false
         if (view === 'inbox' && !isInbox(task)) return false
         if (view === 'project' && project !== undefined && task.project !== project) return false
         if (view === 'tag' && tag !== undefined && !task.tags.includes(tag)) return false
