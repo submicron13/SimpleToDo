@@ -1,0 +1,23 @@
+node_modules/
+dist/
+out/
+.DS_Store
+*.log
+assets/*.png
+assets/*.icns
+assets/*.ico
+assets/*.iconset/
+
+# Local settings, credentials and signing material
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.mobileprovision
+.mcp.json
+preferences.json
+.secrets/

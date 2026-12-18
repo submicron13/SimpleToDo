@@ -1,0 +1,29 @@
+name: Desktop checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot dpkg xvfb libgtk-3-0t64 libnss3 libasound2t64
+      - run: npm run make
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke
+      - if: runner.os != 'Linux'
+        run: npm run smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SimpleToDo-${{ runner.os }}
+          path: out/make/**
