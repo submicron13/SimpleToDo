@@ -85,3 +85,7 @@ Quit SimpleToDo, disconnect its MCP server, extract the ZIP and replace the appl
 ### Publishing a release
 
 Update RELEASE.md and run `npm version patch --no-git-tag-version` (or select another stable version). Commit both package files and release notes, then push the commit and matching `vX.Y.Z` tag. The desktop workflow tests all three native builds, validates the ZIP files, and publishes the release only when all checks pass. A regular branch push runs checks without publishing.
+
+### Project filenames
+
+Project names like `Product->Research` appear unchanged in the app and MCP. For Windows compatibility, names containing angle brackets use a second dot before the Markdown extension and escape `<`, `>` and `%` as `%3C`, `%3E` and `%25`. For example, `Product->Research` uses `Product-%3EResearch..md`. Ordinary filenames, including literal percent sequences, stay unchanged.

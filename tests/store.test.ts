@@ -215,3 +215,20 @@ test('a symlink masquerading as a project cannot overwrite its destination', asy
   await assert.rejects(run({ type: 'create', tasks: [{ title: 'No escape' }] }))
   assert.equal(await readFile(target, 'utf8'), 'outside')
 })
+
+test('arrow projects coexist with literal percent names across reload, archive and rename', async (t) => {
+  const { folder, file, run } = await fixture(t)
+  const project = 'Something->SomethingElse'
+  const literal = 'Something-%3ESomethingElse'
+  await writeFile(file(literal + '.md'), '- [ ] Existing task\n')
+  await run({ type: 'project', name: project })
+  await run({ type: 'create', tasks: [{ project, title: 'Second task' }] })
+  const reopened = await new Store(folder).read()
+  assert.deepEqual(new Set(reopened.projects), new Set(['Inbox', literal, project]))
+  assert.equal(reopened.tasks.find((t) => t.title === 'Second task')?.project, project)
+  assert.equal((await run({ type: 'archive', name: project })).archived[0], project)
+  await run({ type: 'unarchive', name: project })
+  const renamed = await run({ type: 'rename', name: project, to: '50% <-> %3E' })
+  assert.equal(renamed.tasks.find((t) => t.title === 'Second task')?.project, '50% <-> %3E')
+  assert.equal(await readFile(file(literal + '.md'), 'utf8'), '- [ ] Existing task\n')
+})

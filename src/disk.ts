@@ -11,6 +11,13 @@ const buckets = ['', ARCHIVE, TRASH]
 export type Files = Map<string, string>
 export type Change = { name: string; before: string | undefined; after: string | undefined }
 
+// A trailing dot was never valid in a project name. Use it before .md to
+// distinguish escaped stems from existing names that literally contain %3E.
+function projectStem(name: string) {
+  if (!/[<>]/.test(name)) return name
+  return name.replace(/[%<>]/g, encodeURIComponent) + '.'
+}
+
 export function projectName(name: unknown): string {
   if (
     typeof name !== 'string' ||
@@ -19,22 +26,26 @@ export function projectName(name: unknown): string {
     name !== name.trim() ||
     name.startsWith('.') ||
     name.endsWith('.') ||
-    /[\\/:<>"|?*\u0000-\u001f\u007f]/u.test(name) ||
+    /[\\/:"|?*\u0000-\u001f\u007f]/u.test(name) ||
     /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)/iu.test(name) ||
-    Buffer.byteLength(name) > 240
+    Buffer.byteLength(projectStem(name)) > 240
   ) {
-    throw new Error('Invalid project name.')
+    throw new Error(
+      'Invalid project name. Use a shorter name without path separators, reserved filenames, or leading or trailing dots.',
+    )
   }
   return name
 }
 
 export function filename(project: string, bucket = ''): string {
-  projectName(project)
-  return bucket ? `${bucket}/${project}.md` : `${project}.md`
+  const file = projectStem(projectName(project)) + '.md'
+  return bucket ? `${bucket}/${file}` : file
 }
 
 export function projectOf(name: string): string {
-  return path.basename(name).slice(0, -3)
+  const stem = path.basename(name).slice(0, -3)
+  if (!stem.endsWith('.')) return stem
+  return stem.slice(0, -1).replace(/%(?:25|3C|3E)/g, decodeURIComponent)
 }
 
 function isMissing(error: unknown): boolean {
@@ -100,7 +111,7 @@ export async function loadFiles(root: string): Promise<Files> {
       if (entry.name.startsWith('.') || !entry.name.endsWith('.md') || !entry.isFile()) continue
       const name = bucket ? `${bucket}/${entry.name}` : entry.name
       try {
-        projectName(projectOf(name))
+        if (filename(projectOf(name), bucket) !== name) continue
       } catch {
         continue
       }

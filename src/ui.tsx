@@ -201,6 +201,7 @@ function App() {
   const [inputMode, setInputMode] = useState(false)
   const [sidebarFocus, setSidebarFocus] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
+  const [projectError, setProjectError] = useState('')
   const [projectInput, setProjectInput] = useState('')
   const [projectMenu, setProjectMenu] = useState(false)
   const [pending, setPending] = useState('')
@@ -256,7 +257,10 @@ function App() {
         receive(result)
         return result
       } catch (error) {
-        inform(error instanceof Error ? error.message : String(error))
+        const message = error instanceof Error ? error.message : String(error)
+        if (command.type === 'project' || command.type === 'rename') {
+          setProjectError(message.replace(/^Error invoking remote method 'run': Error: /, ''))
+        } else inform(message)
         await refresh()
         return null
       }
@@ -498,6 +502,7 @@ function App() {
     })
   }
   function openProject(original?: string) {
+    setProjectError('')
     setProjectInput(original || '')
     setModal({ type: 'project', original })
     setProjectMenu(false)
@@ -1308,9 +1313,17 @@ function App() {
                   ref={modalRef}
                   className="text-field"
                   value={projectInput}
-                  onChange={(event) => setProjectInput(event.target.value)}
+                  onChange={(event) => {
+                    setProjectError('')
+                    setProjectInput(event.target.value)
+                  }}
                   placeholder="e.g. Home, Work…"
                 />
+                {projectError && (
+                  <p role="alert" className="project-error">
+                    {projectError}
+                  </p>
+                )}
                 <div className="modal-actions">
                   <button className="secondary-button" type="button" onClick={() => setModal(null)}>
                     Cancel

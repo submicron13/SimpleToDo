@@ -1269,3 +1269,8 @@ kbd {
 .section-heading .project-overview:hover {
   opacity: 1;
 }
+.project-error {
+  color: var(--red);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
